@@ -145,6 +145,11 @@ cmd_exists() {
 # ------------------------------------------------------------------ start ---
 do_start() {
     local id="$1" cmd
+    # ezarr-watchdog retiene aqui los servicios que no deben arrancar todavia.
+    if [ -e "${EZARR_STATE_DIR}/hold/$id" ]; then
+        warn "$id retenido por ezarr-watchdog (faltan los montajes de medios)"
+        return 0
+    fi
     if svc_running "$id"; then
         say "$id ya estaba arriba"
         return 0

@@ -325,100 +325,33 @@ Solo hace correcciones **seguras, reversibles, y las anuncia antes**:
 
 ## Los vigilantes (`watchdogs`)
 
-### Lo que este repo hace hoy, exactamente
+El componente `watchdogs` (perfiles `standard` y `full`) instala
+`ezarr-watchdog` y lo programa en `/etc/cron.d/ezarr-watchdog`, cada minuto.
+En cada pasada:
 
-**Sea claro, porque el catálogo promete más de lo que el código entrega.**
+| Qué | Cuándo actúa | Qué hace |
+|---|---|---|
+| Montajes | Una ruta de `EZARR_REQUIRE_MOUNTS` no está montada o no responde | Ejecuta `EZARR_MOUNT_CMD`; si sigue mal, detiene Sonarr y Radarr y los retiene hasta que vuelva |
+| Disco | Uso de `EZARR_DATA_ROOT` >= `EZARR_DISK_PAUSE_AT` (88) | Pausa las descargas activas; por debajo de `EZARR_DISK_RESUME_AT` (80) reanuda solo esas |
+| Servicios | Siempre | `arr-stack start`: levanta lo caído, salvo lo retenido |
+| Avisos | Algo cambia | ntfy; ping a Healthchecks (`/fail` si hay un problema) |
 
-El componente `watchdogs` está en el catálogo (`lib/components.sh:29`) y en los
-perfiles `standard` y `full` (`lib/components.sh:36-37`). Su descripción es
-*"Watchdogs de pila y de resiliencia, con cron y montajes"*.
-
-Ejecuté una instalación real de `--only core` y repasé el código. Lo que el
-componente **hace** es exactamente una cosa (`lib/stack.sh:424`):
-
-```bash
-_ezarr_in_set watchdogs && pkgs="$pkgs cron curl sqlite3"
-```
-
-**Instala tres paquetes.** Nada más.
-
-**No hay ningún script de watchdog en el repositorio.** Lo comprobé buscando
-en todo el árbol:
+El freno de montajes está **apagado** hasta que definas las rutas:
 
 ```bash
-$ grep -rn "watchdog" --include="*.sh" --include="ezarr*" --include="arr-stack" . | grep -v bak
-./lib/components.sh:29:  "watchdogs|vigilantes|standard|Watchdogs de pila..."
-./lib/components.sh:36: EZARR_PROFILE_BASE_STANDARD="... watchdogs"
-./lib/components.sh:37: EZARR_PROFILE_BASE_FULL="... watchdogs ..."
-./lib/stack.sh:210:     log_warn "el stack completo incluira 'watchdogs' ..."
-./lib/stack.sh:424:     _ezarr_in_set watchdogs && pkgs="$pkgs cron curl sqlite3"
-./etc/ezarr/ezarr.conf.sample:34:# URL de ping de Healthchecks.io...
-./ezarrctl:409:         [ "${#files[@]}" -eq 0 ] && files=("${EZARR_LOG_DIR}/watchdog.log" ...)
+# /etc/ezarr/ezarr.conf
+EZARR_REQUIRE_MOUNTS=/data/remote /data/media
+EZARR_MOUNT_CMD=/usr/local/bin/mi-montaje.sh
 ```
 
-Los únicos sitios donde aparece `watchdog.log` son `ezarrctl:409`, que lo
-**busca** como fichero de log, y el comentario de la plantilla de configuración.
-Y `apply_scripts` (`lib/stack.sh:646-655`) solo instala tres binarios:
+El registro queda en `${EZARR_LOG_DIR}/watchdog.log`. Si qBittorrent no exime a
+localhost de autenticarse, define `EZARR_QBIT_USER` y `EZARR_QBIT_PASS` en
+`secrets.conf`.
 
-```bash
-fs_install "$here/arr-stack" "$EZARR_BIN_DIR/arr-stack"
-fs_install "$here/ezarrctl" "$EZARR_BIN_DIR/ezarrctl"
-fs_install "$here/ezarr.sh"  "$EZARR_BIN_DIR/ezarr-stack-install"
-```
-
-**No escribe ni una entrada de cron.** `cron` está instalado porque lo usan los
-*arr* y `core`, no porque haya un watchdog.
-
-> **Consecuencia práctica.** Con el perfil `standard` tienes `cron` instalado
-> pero **ningún vigilante corriendo**. Si el OOM killer se come Jellyfin a las
-> tres de la mañana, nadie lo levanta. `lib/stack.sh:210` le promete al usuario
-> que el componente `watchdogs` evitará eso, y hoy no lo evita. **Móntalo tú a
-> mano** (sección siguiente), o acepta de entrada que todavía no lo hay.
-
-### Montar el tuyo: dos piezas
-
-**Pieza 1 — dead-man switch (aviso de que el vigilante murió).**
-Un checker externo es el único que puede avisar de que tu watchdog dejó de dar
-la señal. Configúralo en `healthchecks.io`:
-
-- URL de ping, **sin** la parte `/fail`
-- Margen de fallo: si el watchdog no da señal en X minutos, Healthchecks.io te
-  avisa
-
-```bash
-nano /etc/ezarr/healthchecks.conf
-# EZARR_HC_PING_URL=https://hc-ping.com/xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx
-```
-
-Vacío = apagado. `doctor` avisa: `sin URL: el dead-man switch esta apagado`.
-
-- <https://healthchecks.io/>
-- <https://ntfy.sh/> y <https://docs.ntfy.sh/> — para los avisos push
-
-```bash
-curl -m 10 -fsS "$EZARR_HC_PING_URL" >/dev/null   # en la tarea de cron
-```
-
-**Pieza 2 — el vigilante de verdad.** Un script tuyo en `cron` que:
-
-```bash
-#!/bin/sh
-# algo-que-tuede-caerse.sh — dead-man switch primero
-curl -m 10 -fsS "$EZARR_HC_PING_URL" >/dev/null || exit 1
-ezarrctl status --json > /tmp/st.json
-# si algún servicio está dead: reiniciar y avisar
-```
-
-```cron
-*/10 * * * * /usr/local/bin/vigilante-ezarr.sh >> /var/log/arr/vigilante.log 2>&1
-```
-
-Y ponle su log en `${EZARR_LOG_DIR}/vigilante.log` para que `ezarrctl logs` lo
-vea.
-
-**Avisos al móvil**: `EZARR_NTFY_SERVER` y `EZARR_NTFY_TOPIC` en
-`/etc/ezarr/ezarr.conf`. El topic es **la parte secreta**: cualquiera que lo
-adivine puede publicar en él (y suscribirse). Largo y aleatorio.
+**Lo que no hace:** no monta Drive por sí solo (la orden la pones tú), no
+vigila la temperatura, no hace copias de seguridad y no detecta torrents
+maliciosos. Está cubierto por `tests/smoke.sh` con órdenes simuladas; no se ha
+probado una instalación completa en un teléfono limpio.
 
 ---
 

@@ -1,14 +1,14 @@
 # ezarr-stack
 
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Diagramas%20Interactivos-2ea44f?style=flat&logo=github)](https://madmanjohnsmith.github.io/ezarr-stack/)
-[![Tests](https://img.shields.io/badge/Tests-88%2F88%20Correctas-3fb950?style=flat)](tests/smoke.sh)
+[![Tests](https://img.shields.io/badge/Tests-96%2F96%20Correctas-3fb950?style=flat)](tests/smoke.sh)
 [![Licencia: MIT](https://img.shields.io/badge/Licencia-MIT-blue?style=flat)](LICENSE)
 [![TRaSH Guides](https://img.shields.io/badge/TRaSH%20Guides-UMASK=002-orange?style=flat)](https://trash-guides.info/)
 [![Plataforma](https://img.shields.io/badge/Plataforma-ARM64%20%7C%20x86__64-lightgrey?style=flat)](#requisitos-previos)
 
 **Documentación:** [English](README.md) · [Español](README.es.md) · [Explorador Interactivo de Arquitectura](https://madmanjohnsmith.github.io/ezarr-stack/)
 
-Servidor multimedia con stack Servarr y Jellyfin blindado para producción, optimizado para hardware ARM64 de bajo consumo y teléfonos Android reciclados mediante un chroot Ubuntu bajo TWRP. Incluye supervisión nativa de procesos sin Docker ni systemd, almacenamiento híbrido por niveles (mergerfs + rclone Google Drive VFS), acceso perimetral seguro sin puertos abiertos mediante Cloudflare Zero Trust y Tailscale, y vigilantes continuos de auto-curación.
+Servidor multimedia con stack Servarr y Jellyfin blindado para producción, optimizado para hardware ARM64 de bajo consumo y teléfonos Android reciclados mediante un chroot Ubuntu bajo TWRP. Incluye supervisión nativa de procesos sin Docker ni systemd, almacenamiento híbrido por niveles (mergerfs + rclone Google Drive VFS), acceso perimetral seguro sin puertos abiertos mediante Cloudflare Zero Trust y Tailscale, y un vigilante por minuto que levanta servicios, cuida el espacio en disco y protege la biblioteca si caen los montajes.
 
 ---
 
@@ -27,28 +27,7 @@ Servidor multimedia con stack Servarr y Jellyfin blindado para producción, opti
   </a>
 </p>
 
-<details>
-<summary><strong>Ver Diagramas de Resiliencia y Flujo de Cámara</strong></summary>
-
-### 1. Ciclo de Resiliencia, Vigilantes y Recuperación Automática
-Bucle continuo de auto-curación cada 5 segundos (`resilience-watchdog`), comprobaciones de salud del stack vía Healthchecks.io, control térmico, purga proactiva de releases con malware y copias cifradas semanales:
-
-<p align="center">
-  <a href="https://madmanjohnsmith.github.io/ezarr-stack/ciclo-vigilancia-respaldo.html">
-    <img src="docs/diagrams/ciclo-vigilancia-respaldo.png" alt="Ciclo de Resiliencia y Respaldo" width="85%">
-  </a>
-</p>
-
-### 2. Cámara IP y Detección de Movimiento
-Captura directa RTSP, motor de detección de movimiento con `motion`, búfer local, subida automática a Google Drive y alertas push instantáneas mediante `ntfy`:
-
-<p align="center">
-  <a href="https://madmanjohnsmith.github.io/ezarr-stack/flujo-camara.html">
-    <img src="docs/diagrams/flujo-camara.png" alt="Canal de la Cámara y Movimiento" width="85%">
-  </a>
-</p>
-
-</details>
+En la [sección de vigilantes](docs/operation.es.md#los-vigilantes-watchdogs) se detalla qué se vigila.
 
 ---
 
@@ -60,13 +39,11 @@ La mayoría de tutoriales asumen hardware x86 con Docker, matrices de discos mec
 |---|---|---|
 | **Consumo Eléctrico** | 35W – 120W (consumo continuo de pared) | **< 5W** (reposo ~2W, respaldado por batería) |
 | **Disipación y Ruido** | Ventiladores activos de chasis y CPU | **100% silencioso**, disipación pasiva |
-| **Sobrecarga de Init** | Daemon de Docker, containerd, overlay2 | **Binarios nativos**, supervisor `arr-stack`, ajuste selectivo de `oom_score_adj` |
+| **Sobrecarga de Init** | Daemon de Docker, containerd, overlay2 | **Binarios nativos**, supervisor `arr-stack` |
 | **Almacenamiento** | Múltiples discos físicos en RAID | **Almacenamiento Híbrido por Niveles**: flash local rápida + Google Drive VFS crypt vía mergerfs |
 | **Modelo de Permisos** | Conflictos recurrentes y bucles `chmod -R 777` | **Estándar TRaSH Guides**: `UMASK=002` unificado (ficheros `0664`, carpetas `0775`) |
 | **Exposición WAN** | Apertura de puertos en router, DDNS dinámico | **Cero puertos abiertos**: túnel Cloudflare redundante + malla WireGuard Tailscale |
-| **Transporte BitTorrent** | Anuncios solo por TCP por defecto | **Dual TCP + uTP (puerto 6881)** para enjambre DHT y trackers UDP |
 | **Recuperación tras Apagón**| Encendido manual o Wake-on-LAN | **Autostart desatendido en TWRP Stage 2** vía `/init.recovery.qcom.rc` (~15s) |
-| **Defensa contra Malware** | Revisión manual de descargas | **Autodefensa heurística en watchdog**: detecta y purga torrents falsos con `.exe` |
 
 ---
 
@@ -79,12 +56,12 @@ La mayoría de tutoriales asumen hardware x86 con Docker, matrices de discos mec
 | **Radarr** | `7878` / HTTP | Gestión y metadatos de colecciones de películas | `arr-stack` |
 | **Prowlarr** | `9696` / HTTP | Administración de indexadores y sincronización proxy | `arr-stack` |
 | **Bazarr** | `6767` / HTTP | Descargador automatizado de subtítulos (OpenSubtitles, SubDL) | `arr-stack` |
-| **qBittorrent-nox** | `8080` (Web) / `6881` (TCP/UDP) | Cliente BitTorrent con DHT, uTP y enlace exclusivo a eth0 | `arr-stack` |
+| **qBittorrent-nox** | `8080` (Web) / `6881` (TCP/UDP) | Cliente BitTorrent | `arr-stack` |
 | **Homarr** | `7575` / HTTP | Panel de control ligero | `arr-stack` |
 | **Nginx** | `80` / `8000` / `443` | Proxy inverso y pasarela de control LAN | `arr-stack` |
 | **FlareSolverr** | `8191` / HTTP | Resolución de retos Cloudflare Turnstile | `arr-stack` |
 | **Motion** | `8082` / RTSP | Motor de detección de movimiento de videovigilancia | `arr-stack` |
-| **Cloudflared** | Túnel (QUIC) | Acceso exterior Zero Trust con réplica doble | `arr-stack` |
+| **Cloudflared** | Túnel (QUIC) | Acceso exterior Zero Trust | `arr-stack` |
 | **Tailscale** | Tailnet (WireGuard) | Malla de administración cifrada punto a punto | `arr-stack` |
 | **Redis** | `6379` / En Memoria | Caché de alta velocidad para aplicaciones | `arr-stack` |
 

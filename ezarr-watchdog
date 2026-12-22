@@ -1,0 +1,167 @@
+#!/bin/bash
+# =============================================================================
+#  ezarr-watchdog — una pasada de vigilancia; pensado para cron, cada minuto
+# =============================================================================
+#
+#  En cada pasada, y en este orden:
+#    1. Montajes: si las carpetas de medios no estan montadas o no responden,
+#       ejecuta EZARR_MOUNT_CMD (si la definiste) y, si siguen mal, para Sonarr
+#       y Radarr. Con la biblioteca a medias, un escaneo la da por borrada.
+#       Cuando vuelven, los arranca.
+#    2. Disco: desde EZARR_DISK_PAUSE_AT % pausa las descargas activas y por
+#       debajo de EZARR_DISK_RESUME_AT % reanuda solo las que pauso el.
+#    3. Servicios: arr-stack start (no toca lo que ya esta arriba).
+#    4. Ping a Healthchecks y aviso ntfy cuando algo cambia.
+#
+#  CONFIGURACION (ezarr.conf; las credenciales en secrets.conf)
+#    EZARR_REQUIRE_MOUNTS   rutas que deben estar montadas, separadas por
+#                           espacios. Vacio = no se comprueba ni se frena nada.
+#    EZARR_MOUNT_CMD        orden que monta esas rutas (tu script de rclone y
+#                           mergerfs). Opcional.
+#    EZARR_DISK_PAUSE_AT    88 por defecto; 0 = sin guardia de disco.
+#    EZARR_DISK_RESUME_AT   80 por defecto.
+#    EZARR_QBIT_URL         http://127.0.0.1:8081
+#
+#  Autocontenido como arr-stack: se instala en $EZARR_BIN_DIR, sin lib/.
+# =============================================================================
+
+set -uo pipefail
+
+CONF_DIR="${EZARR_CONF_DIR:-/etc/ezarr}"
+
+# Lee NOMBRE=valor sin ejecutar el fichero. El entorno gana al fichero.
+conf_load() {
+    local f line k v
+    for f in "$CONF_DIR/ezarr.conf" "$CONF_DIR/secrets.conf"; do
+        [ -r "$f" ] || continue
+        while IFS= read -r line || [ -n "$line" ]; do
+            [[ "$line" =~ ^[[:space:]]*(export[[:space:]]+)?(EZARR_[A-Za-z0-9_]+)=(.*)$ ]] || continue
+            k="${BASH_REMATCH[2]}"; v="${BASH_REMATCH[3]}"
+            v="${v%$'\r'}"
+            case "$v" in \"*\") v="${v:1:${#v}-2}" ;; \'*\') v="${v:1:${#v}-2}" ;; esac
+            [ -n "${!k:-}" ] || printf -v "$k" '%s' "$v"
+        done < "$f"
+    done
+}
+conf_load
+
+STATE_DIR="${EZARR_STATE_DIR:-/var/lib/ezarr}"
+LOG_DIR="${EZARR_LOG_DIR:-/var/log/ezarr}"
+STACK="${EZARR_STACK_BIN:-$(cd "$(dirname "$0")" && pwd)/arr-stack}"
+QBIT="${EZARR_QBIT_URL:-http://127.0.0.1:8081}"
+PAUSE_AT="${EZARR_DISK_PAUSE_AT:-88}"
+RESUME_AT="${EZARR_DISK_RESUME_AT:-80}"
+HOLD="$STATE_DIR/hold"
+PAUSED="$STATE_DIR/disk-paused"
+FAILS=""
+
+# arr-stack lee estas dos del entorno; cron no las trae.
+export EZARR_STATE_DIR="$STATE_DIR" EZARR_LOG_DIR="$LOG_DIR"
+
+mkdir -p "$HOLD" "$LOG_DIR" 2>/dev/null || { echo "no puedo escribir en $STATE_DIR" >&2; exit 4; }
+
+note() { printf '%s %s\n' "$(date '+%F %T')" "$*" >> "$LOG_DIR/watchdog.log"; }
+notify() {
+    note "$*"
+    local t="${EZARR_NTFY_TOPIC:-}"
+    case "$t" in ''|pon-aqui*|CHANGE_ME) return 0 ;; esac
+    curl -fsS -m 10 -o /dev/null -H 'Title: ezarr' -d "$*" \
+        "${EZARR_NTFY_SERVER:-https://ntfy.sh}/$t" 2>/dev/null || true
+}
+
+# --- 1. Montajes -------------------------------------------------------------
+mounts_ready() {
+    local m
+    for m in ${EZARR_REQUIRE_MOUNTS:-}; do
+        mountpoint -q "$m" 2>/dev/null || return 1
+        # Un FUSE muerto o sin red sigue montado: hay que leerlo, con limite.
+        timeout "${EZARR_MOUNT_TIMEOUT:-20}" ls "$m" >/dev/null 2>&1 || return 1
+    done
+}
+
+guard_media() {
+    local svc
+    if [ -z "${EZARR_REQUIRE_MOUNTS:-}" ]; then
+        rm -f "$HOLD/sonarr" "$HOLD/radarr"
+        return 0
+    fi
+    if ! mounts_ready && [ -n "${EZARR_MOUNT_CMD:-}" ]; then
+        note "montajes caidos: ejecuto EZARR_MOUNT_CMD"
+        timeout 120 bash -c "$EZARR_MOUNT_CMD" >> "$LOG_DIR/watchdog.log" 2>&1
+    fi
+    if mounts_ready; then
+        for svc in sonarr radarr; do
+            [ -e "$HOLD/$svc" ] || continue
+            rm -f "$HOLD/$svc"
+            notify "Montajes de vuelta: $svc puede arrancar"
+        done
+        return 0
+    fi
+    FAILS="$FAILS montajes"
+    for svc in sonarr radarr; do
+        [ -e "$HOLD/$svc" ] && continue
+        : > "$HOLD/$svc"
+        "$STACK" stop "$svc" >> "$LOG_DIR/watchdog.log" 2>&1
+        notify "Faltan los montajes de medios: $svc detenido hasta que vuelvan"
+    done
+}
+
+# --- 2. Disco ----------------------------------------------------------------
+JAR=""
+qbit() {  # qbit <ruta> [datos del formulario...]
+    local path="$1" args=() d; shift
+    for d in "$@"; do args+=(--data-urlencode "$d"); done
+    curl -fsS -m 15 -b "$JAR" -H "Referer: $QBIT" ${args[@]+"${args[@]}"} "$QBIT/api/v2/$path"
+}
+qbit_login() {  # sin usuario se confia en la excepcion de localhost de qBittorrent
+    JAR="$(mktemp)"
+    [ -n "${EZARR_QBIT_USER:-}" ] || return 0
+    curl -fsS -m 10 -c "$JAR" -o /dev/null -H "Referer: $QBIT" \
+        --data-urlencode "username=$EZARR_QBIT_USER" \
+        --data-urlencode "password=${EZARR_QBIT_PASS:-}" "$QBIT/api/v2/auth/login"
+}
+qbit_action() {  # qbit_action <stop|start> <hashes> — qBittorrent 4 usa pause/resume
+    local old=pause; [ "$1" = start ] && old=resume
+    qbit "torrents/$1" "hashes=$2" >/dev/null 2>&1 || qbit "torrents/$old" "hashes=$2" >/dev/null 2>&1
+}
+active_downloads() {
+    qbit torrents/info | python3 -c '
+import json, sys
+busy = ("downloading", "stalledDL", "metaDL", "forcedDL", "queuedDL")
+print("|".join(t["hash"] for t in json.load(sys.stdin) if t["state"] in busy))'
+}
+
+guard_disk() {
+    [ "$PAUSE_AT" -gt 0 ] 2>/dev/null || return 0
+    local use h
+    use=$(df -P "${EZARR_DATA_ROOT:-/data}" 2>/dev/null | awk 'NR==2{sub(/%/,"",$5); print $5}')
+    [[ "$use" =~ ^[0-9]+$ ]] || { note "no pude leer el uso del disco"; return 0; }
+    if [ "$use" -ge "$PAUSE_AT" ]; then
+        FAILS="$FAILS disco"
+        qbit_login && h="$(active_downloads)" || return 0
+        [ -n "$h" ] || return 0
+        qbit_action stop "$h" || return 0
+        printf '%s\n' "$h" | tr '|' '\n' | sort -u - "$PAUSED" -o "$PAUSED" 2>/dev/null \
+            || printf '%s\n' "$h" | tr '|' '\n' > "$PAUSED"
+        notify "Disco al ${use}%: descargas pausadas"
+    elif [ "$use" -lt "$RESUME_AT" ] && [ -s "$PAUSED" ]; then
+        qbit_login && qbit_action start "$(paste -sd'|' "$PAUSED")" || return 0
+        rm -f "$PAUSED"
+        notify "Disco al ${use}%: descargas reanudadas"
+    fi
+}
+
+# --- 3 y 4 -------------------------------------------------------------------
+heartbeat() {
+    local url="${EZARR_HC_PING_URL:-}"
+    [ -n "$url" ] || return 0
+    [ -z "$FAILS" ] || url="$url/fail"
+    curl -fsS -m 10 -o /dev/null "$url" 2>/dev/null || true
+}
+
+guard_media
+guard_disk
+"$STACK" start >> "$LOG_DIR/watchdog.log" 2>&1 || FAILS="$FAILS servicios"
+heartbeat
+[ -z "$JAR" ] || rm -f "$JAR"
+[ -z "$FAILS" ]
