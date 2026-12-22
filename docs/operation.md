@@ -59,6 +59,38 @@ ezarrctl doctor
 
 ---
 
+## Watchdog (`watchdogs` component)
+
+The `watchdogs` component (`standard` and `full` profiles) installs
+`ezarr-watchdog` and schedules it in `/etc/cron.d/ezarr-watchdog`, every minute.
+On each run:
+
+| Check | Triggers when | Action |
+|---|---|---|
+| Mounts | A path in `EZARR_REQUIRE_MOUNTS` is not mounted or does not respond | Runs `EZARR_MOUNT_CMD`; if still broken, stops Sonarr and Radarr and holds them until it is back |
+| Disk | `EZARR_DATA_ROOT` usage >= `EZARR_DISK_PAUSE_AT` (88) | Pauses active downloads; below `EZARR_DISK_RESUME_AT` (80) resumes only those |
+| Services | Always | `arr-stack start`: brings back what died, except held services |
+| Notices | Something changes | ntfy; Healthchecks ping (`/fail` on a problem) |
+
+The mount brake is **off** until you set the paths:
+
+```bash
+# /etc/ezarr/ezarr.conf
+EZARR_REQUIRE_MOUNTS=/data/remote /data/media
+EZARR_MOUNT_CMD=/usr/local/bin/my-mount.sh
+```
+
+The log is `${EZARR_LOG_DIR}/watchdog.log`. If qBittorrent does not exempt
+localhost from authentication, set `EZARR_QBIT_USER` and `EZARR_QBIT_PASS` in
+`secrets.conf`.
+
+**What it does not do:** it does not mount Drive by itself (you provide the
+command), monitor temperature, take backups or detect malicious torrents. It is
+covered by `tests/smoke.sh` with stubbed commands; a full install on a clean
+phone has not been tested.
+
+---
+
 ## 3. Safe Secrets Administration
 
 Manage credentials without editing raw config files:

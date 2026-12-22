@@ -5,6 +5,15 @@ Este proyecto sigue [SemVer](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+### Añadido — `ezarr-watchdog`: el componente `watchdogs` ahora vigila
+
+Antes solo instalaba `cron`. Ahora instala un vigilante que corre cada minuto:
+detiene Sonarr y Radarr cuando faltan los montajes de medios, pausa las
+descargas con el disco lleno, levanta los servicios caídos y avisa. El README
+deja de anunciar lo que el repositorio no trae (purga de malware, control
+térmico, copias semanales y scripts de cámara). Ocho comprobaciones nuevas en
+`tests/smoke.sh` (88 → 96).
+
 ### Añadido — `ezarrctl secrets`: las credenciales sin abrir un editor
 
 `init`, `list`, `set`, `unset` y `doctor` sobre un único `secrets.conf` en 600

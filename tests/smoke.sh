@@ -26,7 +26,7 @@ printf '\nsmoke tests — ezarr-stack-build\n\n'
 
 # --------------------------------------------------------------- sintaxis ---
 printf 'sintaxis bash\n'
-for f in "$ROOT"/ezarr.sh "$ROOT"/ezarrctl "$ROOT"/arr-stack "$ROOT"/lib/*.sh "$ROOT"/tests/*.sh; do
+for f in "$ROOT"/ezarr.sh "$ROOT"/ezarrctl "$ROOT"/arr-stack "$ROOT"/ezarr-watchdog "$ROOT"/lib/*.sh "$ROOT"/tests/*.sh; do
     if bash -n "$f" 2>/dev/null; then
         ok "bash -n $(basename "$f")"
     else
@@ -36,7 +36,7 @@ done
 
 # ------------------------------------------------------------- permisos ------
 printf '\npermisos\n'
-for f in ezarr.sh ezarrctl arr-stack; do
+for f in ezarr.sh ezarrctl arr-stack ezarr-watchdog; do
     [ -x "$ROOT/$f" ] && ok "$f es ejecutable" || bad "$f no es ejecutable"
 done
 # Nada en un repo publico debe traer permisos de escritura para todos.
@@ -541,6 +541,52 @@ grep -q 'nice -n 10 ionice -c 2 -n 7' "$ROOT/arr-stack" \
     && ok "qBittorrent arranca con nice/ionice" || bad "qBittorrent arranca con nice/ionice"
 grep -q 'pkill -9 -x nginx' "$ROOT/arr-stack" \
     && ok "nginx se fuerza si el master no muere" || bad "nginx se fuerza si el master no muere"
+
+# ------------------------------------------------------------- vigilante ---
+# Con ordenes falsas en el PATH: se prueba lo que decide, no el sistema.
+printf '\nezarr-watchdog\n'
+W="$(mktemp -d)"; mkdir -p "$W/bin" "$W/conf" "$W/state"
+cat > "$W/bin/arr-stack" <<EOS
+#!/bin/sh
+echo "\$*" >> "$W/stack.calls"
+EOS
+printf '#!/bin/sh\n[ -e "%s/mounted" ]\n' "$W" > "$W/bin/mountpoint"
+printf '#!/bin/sh\nprintf "h\\nfs 1 1 1 %%s%%%% /data\\n" "$(cat "%s/use")"\n' "$W" > "$W/bin/df"
+cat > "$W/bin/curl" <<EOS
+#!/bin/sh
+echo "\$*" >> "$W/curl.calls"
+case "\$*" in *torrents/info*) echo '[{"hash":"aa","state":"downloading"},{"hash":"bb","state":"stalledUP"}]' ;; esac
+EOS
+chmod +x "$W"/bin/*
+wd() {
+    : > "$W/stack.calls"; : > "$W/curl.calls"
+    env PATH="$W/bin:$PATH" EZARR_CONF_DIR="$W/conf" EZARR_STATE_DIR="$W/state" EZARR_LOG_DIR="$W/log" \
+        EZARR_STACK_BIN="$W/bin/arr-stack" "$ROOT/ezarr-watchdog" >/dev/null 2>&1
+}
+echo 10 > "$W/use"
+printf 'EZARR_REQUIRE_MOUNTS=%s\n' "$W" > "$W/conf/ezarr.conf"
+
+wd
+[ -e "$W/state/hold/sonarr" ] && grep -qx 'stop sonarr' "$W/stack.calls" && grep -qx 'stop radarr' "$W/stack.calls" \
+    && ok "sin montajes para y retiene Sonarr y Radarr" || bad "sin montajes para y retiene Sonarr y Radarr"
+: > "$W/mounted"; wd
+[ ! -e "$W/state/hold/sonarr" ] && grep -qx 'start' "$W/stack.calls" \
+    && ok "con los montajes de vuelta los libera" || bad "con los montajes de vuelta los libera"
+
+echo 90 > "$W/use"; wd
+grep -q 'hashes=aa.*torrents/stop' "$W/curl.calls" && [ "$(cat "$W/state/disk-paused")" = aa ] \
+    && ok "disco lleno pausa solo las descargas activas" || bad "disco lleno pausa solo las descargas activas"
+echo 84 > "$W/use"; wd
+grep -q 'torrents/start' "$W/curl.calls" && bad "entre los dos umbrales no reanuda" || ok "entre los dos umbrales no reanuda"
+echo 50 > "$W/use"; wd
+grep -q 'hashes=aa.*torrents/start' "$W/curl.calls" && [ ! -e "$W/state/disk-paused" ] \
+    && ok "con espacio reanuda lo que pauso" || bad "con espacio reanuda lo que pauso"
+
+mkdir -p "$W/state/hold"; : > "$W/state/hold/sonarr"
+printf '#!/bin/sh\nexit 1\n' > "$W/bin/pgrep"; chmod +x "$W/bin/pgrep"
+out="$(env PATH="$W/bin:$PATH" EZARR_STATE_DIR="$W/state" "$ROOT/arr-stack" start sonarr 2>&1)"
+case "$out" in *retenido*) ok "arr-stack respeta un servicio retenido" ;; *) bad "arr-stack respeta un servicio retenido" "$out" ;; esac
+rm -rf "$W"
 
 # --------------------------------------------------------------- resumen ----
 printf '\n'

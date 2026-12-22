@@ -630,7 +630,10 @@ plan_scripts() {
     # el paso 7 falle ("arr-stack no esta instalado") siendo el plan valido.
     local here f
     here="$(ezarr_repo_root)"
-    for f in arr-stack ezarrctl ezarr.sh; do
+    if _ezarr_in_set watchdogs; then
+        fs_plan "+ ${EZARR_CRON_DIR:-/etc/cron.d}/ezarr-watchdog (cada minuto)"
+    fi
+    for f in arr-stack ezarr-watchdog ezarrctl ezarr.sh; do
         [ -f "$here/$f" ] || { log_warn "el repo no trae $f: no se podra instalar"; continue; }
         fs_plan "+ ${EZARR_BIN_DIR}/$f"
     done
@@ -657,6 +660,13 @@ apply_scripts() {
     # demas (ezarrctl, el paso 7) tengan algo que ejecutar. Sin el, una
     # instalacion se queda sin forma de arrancar o parar nada.
     [ -f "$here/arr-stack" ] && fs_install -m 0755 "$here/arr-stack" "$EZARR_BIN_DIR/arr-stack"
+    [ -f "$here/ezarr-watchdog" ] && fs_install -m 0755 "$here/ezarr-watchdog" "$EZARR_BIN_DIR/ezarr-watchdog"
+    if _ezarr_in_set watchdogs; then
+        # flock -o: sin el, los servicios que arranque heredan el candado y el
+        # vigilante no vuelve a correr mientras ellos vivan.
+        fs_write "${EZARR_CRON_DIR:-/etc/cron.d}/ezarr-watchdog" "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+* * * * * root flock -n -o /run/ezarr-watchdog.lock ${EZARR_BIN_DIR}/ezarr-watchdog >/dev/null 2>&1" 0644
+    fi
     [ -f "$here/ezarrctl" ] && fs_install -m 0755 "$here/ezarrctl" "$EZARR_BIN_DIR/ezarrctl"
     [ -f "$here/ezarr.sh" ]  && fs_install -m 0755 "$here/ezarr.sh"  "$EZARR_BIN_DIR/ezarr-stack-install"
     # Los .sh de lib/ se sourcean, no se ejecutan: 0644 es lo correcto y deja

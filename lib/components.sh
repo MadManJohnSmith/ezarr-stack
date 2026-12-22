@@ -23,10 +23,10 @@ EZARR_COMPONENTS=(
   "arr|servarr|standard|Sonarr y Radarr: descargas y organizacion automatica"
   "subs|subtitulos|standard|Bazarr: subtitulos junto a la media"
   "dashboard|dashboard|standard|Homarr: panel web de acceso a todos los servicios"
-  "camera|camara|full|Motion + scripts de captura, deteccion de movimiento y subida a Drive"
+  "camera|camara|full|Motion: deteccion de movimiento de la camara"
   "remote|remoto|full|Cloudflare Tunnel y Tailscale: acceso desde fuera sin abrir puertos"
   "storage|almacenamiento|full|rclone hacia Google Drive y la union mergerfs de medios"
-  "watchdogs|vigilantes|standard|Watchdogs de pila y de resiliencia, con cron y montajes"
+  "watchdogs|vigilantes|standard|Vigilante por cron: servicios, montajes y espacio en disco"
   "reverse|proxy|full|nginx como proxy inverso y terminacion TLS"
   "search|busqueda|full|FlareSolverr: puente para indexadores con proteccion anti-bot"
 )

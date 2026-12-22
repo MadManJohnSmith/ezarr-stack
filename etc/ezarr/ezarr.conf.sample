@@ -19,6 +19,19 @@ EZARR_LOG_DIR=/var/log/arr
 EZARR_BACKUP_DIR=/var/backups/ezarr
 EZARR_TIMEZONE=Etc/UTC
 
+# ------------------------------------------------------- vigilante -----------
+# Solo con el componente 'watchdogs' (ezarr-watchdog, cada minuto por cron).
+# Rutas que deben estar montadas. Si faltan, Sonarr y Radarr se detienen hasta
+# que vuelvan, para que no den la biblioteca por borrada. Vacio = sin freno.
+# Ejemplo: EZARR_REQUIRE_MOUNTS=/data/remote /data/media
+EZARR_REQUIRE_MOUNTS=
+# Orden que vuelve a montarlas (tu script de rclone y mergerfs). Opcional.
+EZARR_MOUNT_CMD=
+# Uso de disco (%) al que se pausan las descargas, y al que se reanudan.
+# 0 en PAUSE_AT apaga la guardia.
+EZARR_DISK_PAUSE_AT=88
+EZARR_DISK_RESUME_AT=80
+
 # ------------------------------------------------- avisos push (ntfy) --------
 # Servidor y topic. El topic es la parte "secreta": cualquiera que lo adivine
 # puede publicar (o suscribirse) en el. Usa uno largo y aleatorio.
