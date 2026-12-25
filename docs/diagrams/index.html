@@ -133,14 +133,11 @@
       <span class="badge">Architecture Explorer</span>
     </div>
     <nav>
-      <button class="nav-btn active" onclick="loadDiagram('stack-architecture.html', this, 'Full stack topology in TWRP chroot (20 services, mergerfs + Google Drive hybrid storage)')">
+      <button class="nav-btn active" onclick="loadDiagram('stack-architecture.html', this, 'Services, access paths, storage and the per-minute watchdog')">
         Stack Architecture
       </button>
-      <button class="nav-btn" onclick="loadDiagram('ciclo-vigilancia-respaldo.html', this, 'Continuous resilience watchdog loop, health probes, and encrypted offsite backups')">
-        Resilience &amp; Recovery
-      </button>
-      <button class="nav-btn" onclick="loadDiagram('flujo-camara.html', this, 'RTSP camera ingestion pipeline, motion detection daemon, and push notification stream')">
-        Camera Pipeline
+      <button class="nav-btn" onclick="loadDiagram('ciclo-vigilancia-respaldo.html', this, 'One ezarr-watchdog pass: mounts, disk, services and heartbeat')">
+        Watchdog
       </button>
     </nav>
     <div class="actions">
@@ -156,7 +153,7 @@
     <iframe id="diagram-frame" src="stack-architecture.html"></iframe>
   </main>
   <div class="info-bar">
-    <span id="diagram-desc">Full stack topology in TWRP chroot (20 services, mergerfs + Google Drive hybrid storage)</span>
+    <span id="diagram-desc">Services, access paths, storage and the per-minute watchdog</span>
     <span>Automated Deployment via GitHub Actions | Powered by Archify</span>
   </div>
   <script>

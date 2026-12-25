@@ -5,6 +5,11 @@ Este proyecto sigue [SemVer](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+### Cambiado — diagramas ajustados a lo que trae el repo
+
+Se retira el diagrama de la cámara y se rehacen el del vigilante y el de
+arquitectura, que describían piezas que el repositorio no instala.
+
 ### Añadido — `ezarr-watchdog`: el componente `watchdogs` ahora vigila
 
 Antes solo instalaba `cron`. Ahora instala un vigilante que corre cada minuto:
