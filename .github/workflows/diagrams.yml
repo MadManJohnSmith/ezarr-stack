@@ -1,9 +1,9 @@
 name: Diagramas
 
-# Regenera los tres diagramas de docs/diagrams/ y commitea si cambian.
+# Regenera los dos diagramas de docs/diagrams/ y commitea si cambian.
 #
 # El render NO es un subgraph de muestra: es el mismo HTML que esta en el repo,
-# byte a byte, y eso se ha comprobado en local (cmp sin diferencias en los tres).
+# byte a byte, y eso se ha comprobado en local (cmp sin diferencias en ambos).
 # Si Archify cambia de version y produce otro HTML, este workflow lo commitea y
 # el diff se ve en la PR. Eso es lo que queremos: que el HTML generado nunca sea
 # una copia pegada a mano que nadie vuelve a generar.
@@ -36,7 +36,7 @@ concurrency:
 
 jobs:
   render:
-    name: renderizar los tres diagramas
+    name: renderizar los dos diagramas
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -93,7 +93,7 @@ jobs:
           } >> "$GITHUB_OUTPUT"
           echo "Diagramas fuente:"; sed -n '/sources<<EOF/,/^EOF$/p' "$GITHUB_OUTPUT" | sed '1d;$d'
 
-      - name: Renderizar los tres diagramas
+      - name: Renderizar los dos diagramas
         id: render
         env:
           # Por env, no interpolando `${{ }}` dentro del script.
@@ -105,7 +105,7 @@ jobs:
           mkdir -p "$OUT"
 
           # Se renderiza a un directorio temporal y solo se copia dentro del repo
-          # cuando los tres han rendu. Asi un fallo en el tercero no deja dos
+          # cuando los dos han rendu. Asi un fallo en uno no deja el otro
           # HTML a medio actualizar en el arbol que se va a commitear.
           rendered=0
           while IFS=$'\t' read -r type json out_rel; do
@@ -121,8 +121,8 @@ jobs:
             echo "OK  $type  $json -> $out_rel"
           done <<< "$SOURCES"
 
-          [ "$rendered" -eq 3 ] || { echo "::error::Se esperaban 3 diagramas y se renderizaron $rendered"; exit 1; }
-          echo "rendered=3" >> "$GITHUB_OUTPUT"
+          [ "$rendered" -eq 2 ] || { echo "::error::Se esperaban 2 diagramas y se renderizaron $rendered"; exit 1; }
+          echo "rendered=2" >> "$GITHUB_OUTPUT"
 
           # A la ruta que declara cada JSON, no a un unico directorio: asi el
           # HTML regenerado sustituye al commiteado en su sitio.

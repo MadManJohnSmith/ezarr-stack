@@ -151,8 +151,7 @@ jobs:
             echo '### Diagramas'
             echo
             echo "- [Arquitectura del stack](${repo_url}/blob/v${version}/docs/diagrams/stack-architecture.html)"
-            echo "- [Flujo de la camara](${repo_url}/blob/v${version}/docs/diagrams/flujo-camara.html)"
-            echo "- [Ciclo de vigilancia y respaldo](${repo_url}/blob/v${version}/docs/diagrams/ciclo-vigilancia-respaldo.html)"
+            echo "- [Vigilante (ezarr-watchdog)](${repo_url}/blob/v${version}/docs/diagrams/ciclo-vigilancia-respaldo.html)"
           } > "$RUNNER_TEMP/notes.md"
 
           echo "--- notas ---"

@@ -145,7 +145,7 @@ jobs:
             fi
           done
 
-          [ "$diagrams" -eq 3 ] || { echo "::error::Se esperaban 3 diagramas fuente y hay $diagrams"; exit 1; }
+          [ "$diagrams" -eq 2 ] || { echo "::error::Se esperaban 2 diagramas fuente y hay $diagrams"; exit 1; }
           [ "$fail" -eq 0 ] || exit 1
           echo "$diagrams diagramas, todos con HTML y sin huerfanos."
 
