@@ -261,9 +261,9 @@ pulsadas** (no un `reboot` normal), para que TWRP llegue a patchingear la ROM.
 ### 4.1. Forzar el arranque en TWRP
 
 1. Apaga el teléfono.
-2. **Mantén pulsados** a la vez **Power** + **Vol down**.
-3. Suelta Power manteniendo **Vol down**.
-4. En cuanto aparezca el logo de Xiaomi, suelta **Vol down** y sigue con
+2. **Mantén pulsados** a la vez **Power** + **Vol up** (**Power + Vol down**
+   es para fastboot, no recovery).
+3. En cuanto aparezca el logo de Xiaomi, suelta **Power** y mantén pulsado
    **Vol up** hasta que entre en el recovery.
 
 Entra, espera a la pantalla de recuperación (puede quedarse un par de minutos
@@ -351,7 +351,7 @@ Todo el stack queda operativo en ~15 segundos tras el encendido, sin intervenci�
 6. adb reboot bootloader
 7. fastboot flash recovery twrp.img
 8. fastboot reboot
-9. Entrar en TWRP con Power + Vol down → Vol up   ([AVISO] NO es el 8)
+9. Entrar en TWRP con Power + Vol up              ([AVISO] NO es el 8)
 10. "Patching stock ROM" → Sí
 11. Wipe → Format Data                            [AVISO] se borra /data otra vez
 12. Reiniciar y comprobar que TWRP sigue ahí

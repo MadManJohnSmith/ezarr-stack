@@ -60,8 +60,9 @@ EXIT=0
 
 ### 1.1. Encender en TWRP, siempre
 
-Con el teléfono apagado: **Power + Vol down**, suelta Power, suelta Vol down.
-Espera a la pantalla de TeamWin.
+Con el teléfono apagado: **Power + Vol up**; al aparecer el logo suelta Power y
+mantén **Vol up** hasta ver la pantalla de TeamWin (**Power + Vol down** es
+fastboot).
 
 Android no sirve aquí: su gestión de memoria mata lo que no esté en pantalla, y
 además no hay sitio donde meter un rootfs completo. **TWRP no es el paso previo

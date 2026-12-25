@@ -408,7 +408,7 @@ Definidos en `lib/log.sh:244-252`. `ezarrctl exit-codes` los imprime.
 
 Android es un sistema operativo de consumo. Para este uso:
 
-1. Con el teléfono apagado: **Power + Vol down**.
+1. Con el teléfono apagado: **Power + Vol up** (al aparecer el logo suelta Power y mantén **Vol up** hasta entrar en TWRP).
 2. Una vez en TWRP, `ezarrctl status` y, si hace falta, `ezarrctl start`.
 
 ### Los montajes FUSE no los gestiona `arr-stack`
