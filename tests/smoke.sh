@@ -110,8 +110,7 @@ else
 fi
 # IPs privadas: la red de ejemplo es 192.168.1.0/24 y dentro se documentan tres
 # valores concretos, no "la subred entera". La lista es cerrada a proposito: si se
-# abriera a 192.168.1.0/24, dejaria pasar sin rechistar la IP real de la camara
-# (.38), la del chroot (.23) o la del router (.1 en el caso de Alan), que es
+# abriera a toda la subred, dejaria pasar IPs reales de equipos de la LAN, que es
 # justo lo que esta guarda existe para cazar.
 #   .0  = notacion de subred, en "anuncia 192.168.1.0/24"
 #   .1  = puerta de enlace, el valor por defecto de cualquier ejemplo de router
