@@ -1,0 +1,1058 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ezarr-stack Setup Wizard — Clickable Prototype (Variants A / B / C)</title>
+<style>
+  :root {
+    --fg: var(--foreground, #171717);
+    --fg-muted: var(--muted-foreground, #666666);
+    --surface: var(--card, rgba(127, 127, 127, 0.06));
+    --surface-2: var(--secondary, rgba(127, 127, 127, 0.11));
+    --line: var(--border, rgba(127, 127, 127, 0.24));
+    --accent-main: var(--primary, #2563eb);
+    --accent-main-fg: var(--primary-foreground, #ffffff);
+    --ok: var(--success, #16a34a);
+    --ok-bg: rgba(22, 163, 74, 0.12);
+    --warn: var(--warning, #d97706);
+    --warn-bg: var(--warning-surface, rgba(217, 119, 6, 0.13));
+    --err: var(--destructive, #dc2626);
+    --err-bg: var(--destructive-surface, rgba(220, 38, 38, 0.12));
+    --info-c: var(--info, #0284c7);
+    --info-bg: rgba(2, 132, 199, 0.12);
+    --code-bg: var(--code-background, rgba(127, 127, 127, 0.12));
+    --rad: var(--radius, 10px);
+    --sans: var(--font-sans, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif);
+    --mono: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace);
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    color: var(--fg);
+    font-family: var(--sans);
+    font-size: 13.5px;
+    line-height: 1.45;
+  }
+
+  .proto-root {
+    width: 100%;
+    max-width: 100%;
+  }
+
+  /* Subtle throwaway marker */
+  .proto-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 12px;
+    font-size: 12px;
+    color: var(--fg-muted);
+  }
+  .proto-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: var(--warn-bg);
+    color: var(--warn);
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    font-size: 11px;
+  }
+  .sec-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: var(--ok-bg);
+    color: var(--ok);
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 600;
+  }
+
+  /* Shared surfaces */
+  .box {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--rad);
+    padding: 16px;
+  }
+  .box + .box { margin-top: 12px; }
+  .box-tight { padding: 12px; }
+
+  h2, h3, h4, p { margin: 0; }
+  .h-title { font-size: 16px; font-weight: 650; letter-spacing: -0.01em; }
+  .h-sub { font-size: 12.5px; color: var(--fg-muted); margin-top: 3px; }
+  .h-sec { font-size: 12px; font-weight: 650; text-transform: uppercase; letter-spacing: 0.04em; color: var(--fg-muted); margin-bottom: 8px; }
+
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .between { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
+  .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  @media (max-width: 600px) {
+    .grid-2, .grid-3, .split-b { grid-template-columns: 1fr !important; }
+  }
+
+  /* Buttons & controls */
+  button, select, input[type="text"], input[type="password"] {
+    font-family: var(--sans);
+    font-size: 12.5px;
+    color: var(--fg);
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 7px 12px;
+    border-radius: calc(var(--rad) - 2px);
+    border: 1px solid var(--line);
+    background: var(--surface-2);
+    cursor: pointer;
+    font-weight: 550;
+    transition: opacity 0.12s ease, border-color 0.12s ease;
+  }
+  .btn:hover:not(:disabled) { border-color: var(--accent-main); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn-primary {
+    background: var(--accent-main);
+    color: var(--accent-main-fg);
+    border-color: var(--accent-main);
+  }
+  .btn-primary:hover:not(:disabled) { opacity: 0.92; }
+  .btn-sm { padding: 4px 9px; font-size: 11.5px; }
+  .btn-active {
+    border-color: var(--accent-main);
+    background: var(--info-bg);
+    color: var(--accent-main);
+  }
+  .btn-danger-active {
+    border-color: var(--err);
+    background: var(--err-bg);
+    color: var(--err);
+  }
+
+  .choice-card {
+    text-align: left;
+    padding: 11px 12px;
+    border-radius: calc(var(--rad) - 2px);
+    border: 1px solid var(--line);
+    background: var(--surface);
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .choice-card.selected {
+    border-color: var(--accent-main);
+    background: var(--info-bg);
+  }
+  .choice-title { font-weight: 650; font-size: 13px; }
+  .choice-desc { font-size: 11.5px; color: var(--fg-muted); }
+
+  /* Traffic light badges */
+  .light-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 10px;
+    border-radius: calc(var(--rad) - 3px);
+    border: 1px solid var(--line);
+    background: var(--surface);
+  }
+  .light-row + .light-row { margin-top: 6px; }
+  .dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    flex: 0 0 9px;
+    margin-top: 5px;
+  }
+  .dot.green { background: var(--ok); }
+  .dot.amber { background: var(--warn); }
+  .dot.red { background: var(--err); }
+  .pill {
+    display: inline-block;
+    padding: 2px 7px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .pill.green { background: var(--ok-bg); color: var(--ok); }
+  .pill.amber { background: var(--warn-bg); color: var(--warn); }
+  .pill.red { background: var(--err-bg); color: var(--err); }
+  .pill.info { background: var(--info-bg); color: var(--info-c); }
+
+  /* Error alert */
+  .alert {
+    border-radius: calc(var(--rad) - 2px);
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    font-size: 12.5px;
+    margin-top: 10px;
+  }
+  .alert.red { background: var(--err-bg); border-color: var(--err); }
+  .alert.amber { background: var(--warn-bg); border-color: var(--warn); }
+  .alert.green { background: var(--ok-bg); border-color: var(--ok); }
+  .alert-title { font-weight: 650; margin-bottom: 2px; }
+
+  /* Stepper A */
+  .stepper {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+  .step-btn {
+    border: 1px solid var(--line);
+    border-radius: calc(var(--rad) - 3px);
+    padding: 7px 8px;
+    background: var(--surface);
+    cursor: pointer;
+    text-align: left;
+    font-size: 11.5px;
+  }
+  .step-btn.active { border-color: var(--accent-main); background: var(--info-bg); font-weight: 650; }
+  .step-btn.done { border-color: var(--ok); }
+  .step-num { font-family: var(--mono); font-size: 10.5px; color: var(--fg-muted); display: block; }
+
+  /* Split B */
+  .split-b {
+    display: grid;
+    grid-template-columns: 225px minmax(0, 1fr);
+    gap: 12px;
+    align-items: start;
+  }
+  .rail-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    text-align: left;
+    padding: 7px 9px;
+    border-radius: calc(var(--rad) - 3px);
+    border: 1px solid transparent;
+    background: transparent;
+    cursor: pointer;
+    font-size: 12px;
+  }
+  .rail-item.active { background: var(--info-bg); border-color: var(--accent-main); font-weight: 650; }
+  .rail-item + .rail-item { margin-top: 3px; }
+  .kv { display: flex; justify-content: space-between; gap: 6px; font-size: 11.5px; padding: 3px 0; border-bottom: 1px solid var(--line); }
+  .kv:last-child { border-bottom: none; }
+  .kv code { font-family: var(--mono); font-size: 11px; }
+
+  /* Module toggles */
+  .mod-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 9px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    cursor: pointer;
+    font-size: 11.5px;
+    user-select: none;
+  }
+  .mod-chip.on { border-color: var(--accent-main); background: var(--info-bg); font-weight: 600; }
+  .mod-chip.disabled { opacity: 0.45; cursor: not-allowed; }
+
+  /* Tables & code */
+  .table-wrap { overflow-x: auto; margin-top: 8px; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+  th { font-size: 11px; text-transform: uppercase; letter-spacing: 0.03em; color: var(--fg-muted); }
+  code, pre {
+    font-family: var(--mono);
+    font-size: 11.5px;
+    background: var(--code-bg);
+    border-radius: 5px;
+  }
+  code { padding: 1px 5px; }
+  pre { padding: 9px 11px; margin: 8px 0 0; overflow-x: auto; white-space: pre-wrap; word-break: break-word; }
+
+  /* Inputs */
+  .field-input {
+    width: 100%;
+    padding: 6px 9px;
+    border-radius: calc(var(--rad) - 3px);
+    border: 1px solid var(--line);
+    background: var(--surface-2);
+  }
+  select.field-input { cursor: pointer; }
+
+  /* Floating bottom prototype switcher */
+  .switcher-wrap {
+    position: sticky;
+    bottom: 8px;
+    display: flex;
+    justify-content: center;
+    margin-top: 14px;
+    z-index: 99;
+  }
+  .switcher-bar {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: var(--foreground, #171717);
+    color: var(--background, #ffffff);
+    border: 1px solid var(--line);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.28);
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  .switcher-bar button {
+    border: none;
+    background: rgba(127, 127, 127, 0.28);
+    color: inherit;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    cursor: pointer;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .switcher-bar button:hover { background: rgba(127, 127, 127, 0.45); }
+  .switcher-label { font-weight: 600; min-width: 175px; text-align: center; }
+
+  .err-sim {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-top: 8px;
+  }
+</style>
+</head>
+<body>
+<div class="proto-root" id="app"></div>
+
+<div class="switcher-wrap">
+  <div class="switcher-bar" role="region" aria-label="Prototype layout switcher">
+    <button id="prev-variant" title="Previous variant (Left Arrow)" aria-label="Previous variant">&#8592;</button>
+    <span class="switcher-label" id="variant-label">A · Guided Stepper</span>
+    <button id="next-variant" title="Next variant (Right Arrow)" aria-label="Next variant">&#8594;</button>
+  </div>
+</div>
+
+<script>
+/* ==========================================================================
+ * Pure state machine module (zero DOM access — liftable into real codebase)
+ * ========================================================================== */
+const VARIANTS = [
+  { id: "A", name: "Guided Stepper" },
+  { id: "B", name: "Checklist + Readiness Rail" },
+  { id: "C", name: "Single-Screen Mission Control" },
+];
+
+const ERROR_SCENARIOS = [
+  { id: "none", label: "Healthy host" },
+  { id: "docker-desktop-cloud", label: "Docker Desktop + FUSE" },
+  { id: "android-low-space", label: "Android < 8 GiB free" },
+  { id: "oauth-7day", label: "OAuth 7-day expiry" },
+  { id: "wrong-passphrase", label: "Wrong .ezarr passphrase" },
+  { id: "battery-readonly", label: "Read-only battery sysfs" },
+];
+
+function createInitialState(initialVariant) {
+  return {
+    variant: VARIANTS.some((v) => v.id === initialVariant) ? initialVariant : "A",
+    step: 1,
+    flow: "fresh", // "fresh" | "restore"
+    deploymentProfile: "docker", // "docker" | "android-chroot"
+    hostOs: "linux", // "linux" | "windows-desktop" | "macos-desktop" | "android-twrp" | "android-magisk"
+    languagePack: "english-original", // "english-original" | "original-latam-spanish"
+    modules: {
+      media: true,
+      arr: true,
+      subtitles: true,
+      "remote-access": true,
+      "cloud-storage": false,
+      guards: true,
+    },
+    upgradeAllowed: false,
+    audioCompat: false,
+    backupFile: "homelab-backup-2026-12-25.ezarr",
+    sourceProfile: "android-chroot",
+    passphraseInput: "",
+    passphraseStatus: "idle", // "idle" | "ok" | "wrong"
+    simulatedError: "none",
+    csrfToken: "tok_demo_local_only",
+    bindAddr: "127.0.0.1:48080",
+    wizardShutdown: false,
+    applyDone: false,
+  };
+}
+
+function wizardReducer(state, action) {
+  switch (action.type) {
+    case "SET_VARIANT":
+      return { ...state, variant: action.value };
+    case "CYCLE_VARIANT": {
+      const idx = VARIANTS.findIndex((v) => v.id === state.variant);
+      const next = (idx + action.delta + VARIANTS.length) % VARIANTS.length;
+      return { ...state, variant: VARIANTS[next].id };
+    }
+    case "SET_STEP":
+      return { ...state, step: Math.max(1, Math.min(4, action.value)) };
+    case "SET_FLOW":
+      return {
+        ...state,
+        flow: action.value,
+        applyDone: false,
+        wizardShutdown: false,
+        passphraseStatus: action.value === "restore" && state.simulatedError === "wrong-passphrase" ? "wrong" : "idle",
+      };
+    case "SET_PROFILE": {
+      const nextHost =
+        action.value === "android-chroot"
+          ? state.hostOs.startsWith("android") ? state.hostOs : "android-twrp"
+          : state.hostOs.startsWith("android") ? "linux" : state.hostOs;
+      const nextCloud =
+        nextHost === "windows-desktop" || nextHost === "macos-desktop" ? false : state.modules["cloud-storage"];
+      return {
+        ...state,
+        deploymentProfile: action.value,
+        hostOs: nextHost,
+        modules: { ...state.modules, "cloud-storage": nextCloud },
+        applyDone: false,
+      };
+    }
+    case "SET_HOST_OS": {
+      const isAndroid = action.value.startsWith("android");
+      const isDesktop = action.value === "windows-desktop" || action.value === "macos-desktop";
+      return {
+        ...state,
+        hostOs: action.value,
+        deploymentProfile: isAndroid ? "android-chroot" : "docker",
+        modules: {
+          ...state.modules,
+          "cloud-storage": isDesktop ? false : state.modules["cloud-storage"],
+        },
+        simulatedError: isDesktop && state.simulatedError === "android-low-space" ? "none" : state.simulatedError,
+        applyDone: false,
+      };
+    }
+    case "TOGGLE_MODULE": {
+      if (action.key === "media") return state; // core required
+      if (action.key === "cloud-storage" && isDockerDesktop(state.hostOs)) {
+        return { ...state, simulatedError: "docker-desktop-cloud" };
+      }
+      return {
+        ...state,
+        modules: { ...state.modules, [action.key]: !state.modules[action.key] },
+        applyDone: false,
+      };
+    }
+    case "SET_LANGUAGE_PACK":
+      return { ...state, languagePack: action.value, applyDone: false };
+    case "TOGGLE_FLAG":
+      return { ...state, [action.key]: !state[action.key], applyDone: false };
+    case "SET_PASSPHRASE":
+      return { ...state, passphraseInput: action.value, passphraseStatus: "idle" };
+    case "VERIFY_PASSPHRASE": {
+      const isBad = state.simulatedError === "wrong-passphrase" || action.value === "wrong";
+      return {
+        ...state,
+        passphraseStatus: isBad ? "wrong" : "ok",
+        simulatedError: isBad ? "wrong-passphrase" : state.simulatedError === "wrong-passphrase" ? "none" : state.simulatedError,
+      };
+    }
+    case "SET_SIM_ERROR": {
+      const err = action.value;
+      const patch = { simulatedError: err, applyDone: false };
+      if (err === "docker-desktop-cloud") {
+        patch.deploymentProfile = "docker";
+        patch.hostOs = "windows-desktop";
+        patch.modules = { ...state.modules, "cloud-storage": false };
+      } else if (err === "android-low-space" || err === "battery-readonly") {
+        patch.deploymentProfile = "android-chroot";
+        patch.hostOs = "android-twrp";
+      } else if (err === "wrong-passphrase") {
+        patch.flow = "restore";
+        patch.passphraseStatus = "wrong";
+      } else if (err === "oauth-7day") {
+        patch.modules = { ...state.modules, "cloud-storage": true };
+        if (isDockerDesktop(state.hostOs)) patch.hostOs = "linux";
+      }
+      return { ...state, ...patch };
+    }
+    case "APPLY":
+      return { ...state, applyDone: true, step: 4 };
+    case "SHUTDOWN_WIZARD":
+      return { ...state, wizardShutdown: true };
+    case "RESET":
+      return createInitialState(state.variant);
+    default:
+      return state;
+  }
+}
+
+function isDockerDesktop(hostOs) {
+  return hostOs === "windows-desktop" || hostOs === "macos-desktop";
+}
+
+function describeError(id) {
+  switch (id) {
+    case "docker-desktop-cloud":
+      return {
+        tone: "amber",
+        title: "Live cloud union is disabled on Docker Desktop",
+        body: "Docker Desktop cannot share live FUSE mounts (mergerfs / rshared) between your computer and containers. Keep everything on your local Unified Media Root, or use scheduled batch offload instead.",
+      };
+    case "android-low-space":
+      return {
+        tone: "red",
+        title: "Not enough free space on the phone (5.4 GiB found, 8 GiB needed)",
+        body: "Nothing was modified on your phone. Free at least 2.6 GiB so Jellyfin keeps its 2 GiB safety floor and flash storage stays healthy, then re-run the check.",
+      };
+    case "oauth-7day":
+      return {
+        tone: "amber",
+        title: "Google Drive sign-in expired (Testing mode 7-day limit)",
+        body: "Your Google Cloud OAuth app is still in Testing mode, so Google expires access every 7 days (invalid_grant). Open your OAuth consent screen and click Publish App, then reconnect once.",
+      };
+    case "wrong-passphrase":
+      return {
+        tone: "red",
+        title: "Could not unlock this .ezarr backup",
+        body: "The passphrase does not match or the archive was modified. Your current setup was not touched. Double-check your recovery phrase and try again.",
+      };
+    case "battery-readonly":
+      return {
+        tone: "amber",
+        title: "Battery charge limit is read-only on this phone",
+        body: "This kernel does not allow pausing charging automatically. The Android Provisioner will continue safely with temperature and low-space alerts only — no charge control writes.",
+      };
+    default:
+      return null;
+  }
+}
+
+function evaluatePreflight(state) {
+  const isAndroid = state.deploymentProfile === "android-chroot";
+  const diskBad = isAndroid && state.simulatedError === "android-low-space";
+  const batteryRo = isAndroid && state.simulatedError === "battery-readonly";
+  const desktopCloud = isDockerDesktop(state.hostOs);
+
+  const checks = [
+    {
+      name: isAndroid ? "ADB & root mode" : "Container runtime",
+      status: "green",
+      summary:
+        state.hostOs === "android-twrp"
+          ? "TWRP recovery detected (Tier 1 preferred)"
+          : state.hostOs === "android-magisk"
+          ? "Magisk/KernelSU detected (Tier 2: PPK + SELinux handled)"
+          : desktopCloud
+          ? "Docker Desktop ready (use WSL2/Linux volume for speed)"
+          : "Native Docker Engine on Linux",
+    },
+    {
+      name: "Free storage & flash safety",
+      status: diskBad ? "red" : "green",
+      summary: diskBad
+        ? "5.4 GiB free on /data — blocked (8 GiB minimum)"
+        : isAndroid
+        ? "42 GiB free on /data (Disk Guard pauses <90%)"
+        : "240 GiB free under Unified Media Root (no EXDEV)",
+    },
+    {
+      name: "Cloud mount capability",
+      status: state.simulatedError === "oauth-7day" ? "amber" : desktopCloud ? "amber" : "green",
+      summary:
+        state.simulatedError === "oauth-7day"
+          ? "Google OAuth token expired (invalid_grant)"
+          : desktopCloud
+          ? "rshared/mergerfs unavailable — local-only enforced"
+          : "Local-only default (FUSE optional on Linux/chroot)",
+    },
+    {
+      name: isAndroid ? "Battery & reboot safeguard" : "Remote access default",
+      status: batteryRo ? "amber" : "green",
+      summary: batteryRo
+        ? "Read-only sysfs — alerts-only fallback active"
+        : isAndroid
+        ? "Auto-reboot banned · AC power OK (no_normal_boot)"
+        : "Tailscale private Serve ready (no domain required)",
+    },
+  ];
+  const hasBlocker = checks.some((c) => c.status === "red") || (state.flow === "restore" && state.passphraseStatus === "wrong");
+  return { checks, hasBlocker };
+}
+
+function getAdaptationDiff(state) {
+  if (state.flow !== "restore") return [];
+  const cross = state.sourceProfile !== state.deploymentProfile;
+  const rows = [
+    ["Unified Media Root", "{{MEDIA_ROOT}} -> " + (state.deploymentProfile === "docker" ? "/srv/media" : "/data/media")],
+    ["Downloads path", "{{DOWNLOADS_ROOT}} -> " + (state.deploymentProfile === "docker" ? "/srv/media/downloads" : "/data/torrents")],
+    ["Internal service URLs", cross ? "127.0.0.1:<port> <-> http://<service>:<port>" : "Kept unchanged"],
+    ["AllowedHosts & tiles", "Rewritten to 192.0.2.10 / ezarr.example.invalid"],
+    ["Profile-only Guards", cross && state.sourceProfile === "android-chroot" ? "Drop chroot battery/iptables rules" : "Preserved for target profile"],
+  ];
+  return rows;
+}
+
+function buildDryRunPlan(state) {
+  const activeMods = Object.entries(state.modules)
+    .filter(([, on]) => on)
+    .map(([k]) => k);
+  const steps = [];
+  if (state.flow === "restore") {
+    steps.push("Decrypt " + state.backupFile + " into 0700 staging (verify AEAD + SHA-256 + SQLite integrity_check)");
+    steps.push("Take automatic local rollback snapshot before touching live App State");
+    steps.push("Run deterministic Restore Adaptation (" + state.sourceProfile + " -> " + state.deploymentProfile + ")");
+  } else {
+    steps.push("Apply Starter Template Core Baseline (ezarr: prefix + applied-hash manifest)");
+    steps.push("Load Media-Language Pack: " + state.languagePack);
+  }
+  steps.push(
+    "Configure Modules: " + activeMods.join(", ") + " | upgradeAllowed=" + state.upgradeAllowed + " | audio-compat=" + state.audioCompat
+  );
+  if (state.deploymentProfile === "android-chroot") {
+    steps.push("Push SHA-256-verified Ubuntu 24.04 ARM64 rootfs + arr-stack + cron (flock -n -o + timeout) — no auto-reboot");
+  } else {
+    steps.push("Generate Docker Compose stack on single Unified Media Root (hardlinks preserved)");
+  }
+  return steps;
+}
+
+/* ==========================================================================
+ * Thin UI shell (all 3 structurally distinct variants)
+ * ========================================================================== */
+const app = document.getElementById("app");
+const variantLabelEl = document.getElementById("variant-label");
+
+function readInitialVariant() {
+  try {
+    const p = new URLSearchParams(window.location.search).get("variant");
+    return p ? p.toUpperCase() : "A";
+  } catch {
+    return "A";
+  }
+}
+
+let state = createInitialState(readInitialVariant());
+
+function syncUrlVariant(v) {
+  try {
+    const url = new URL(window.location.href);
+    url.searchParams.set("variant", v);
+    window.history.replaceState(null, "", url.toString());
+  } catch {
+    // sandboxed inline iframe may block replaceState
+  }
+}
+
+function dispatch(action) {
+  state = wizardReducer(state, action);
+  if (action.type === "SET_VARIANT" || action.type === "CYCLE_VARIANT") {
+    syncUrlVariant(state.variant);
+  }
+  render();
+}
+
+function esc(str) {
+  return String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function renderPreflightRows(pf) {
+  return pf.checks
+    .map(
+      (c) => `
+      <div class="light-row">
+        <div style="display:flex;gap:9px;align-items:flex-start;">
+          <span class="dot ${c.status}"></span>
+          <div>
+            <div style="font-weight:600;">${esc(c.name)}</div>
+            <div style="font-size:11.5px;color:var(--fg-muted);">${esc(c.summary)}</div>
+          </div>
+        </div>
+        <span class="pill ${c.status}">${c.status === "green" ? "Ready" : c.status === "amber" ? "Note" : "Blocked"}</span>
+      </div>`
+    )
+    .join("");
+}
+
+function renderErrorBox() {
+  const err = describeError(state.simulatedError);
+  if (!err) return "";
+  return `<div class="alert ${err.tone}">
+    <div class="alert-title">${esc(err.title)}</div>
+    <div>${esc(err.body)}</div>
+  </div>`;
+}
+
+function renderErrorSimulator() {
+  return `<div style="margin-top:10px;">
+    <div class="h-sec" style="margin-bottom:4px;">Test plain-English error states</div>
+    <div class="err-sim">
+      ${ERROR_SCENARIOS.map((e) => {
+        const active = state.simulatedError === e.id;
+        const cls = active ? (e.id === "none" ? "btn-active" : "btn-danger-active") : "";
+        return `<button class="btn btn-sm ${cls}" data-action="sim-error" data-val="${e.id}">${esc(e.label)}</button>`;
+      }).join("")}
+    </div>
+  </div>`;
+}
+
+function renderFlowAndProfileControls() {
+  const desktop = isDockerDesktop(state.hostOs);
+  return `
+    <div class="grid-2">
+      <button class="choice-card ${state.flow === "fresh" ? "selected" : ""}" data-action="flow" data-val="fresh">
+        <span class="choice-title">Start fresh</span>
+        <span class="choice-desc">Apply the secret-free Starter Template with safe defaults.</span>
+      </button>
+      <button class="choice-card ${state.flow === "restore" ? "selected" : ""}" data-action="flow" data-val="restore">
+        <span class="choice-title">Restore .ezarr backup</span>
+        <span class="choice-desc">Decrypt, verify integrity, adapt paths, and snapshot rollback.</span>
+      </button>
+    </div>
+
+    <div style="margin-top:12px;">
+      <div class="h-sec">Deployment Profile &amp; detected host</div>
+      <div class="row">
+        <select class="field-input" style="max-width:300px;" data-action="host-os" aria-label="Detected host environment">
+          <option value="linux" ${state.hostOs === "linux" ? "selected" : ""}>Docker · Native Linux host</option>
+          <option value="windows-desktop" ${state.hostOs === "windows-desktop" ? "selected" : ""}>Docker Desktop · Windows (WSL2)</option>
+          <option value="macos-desktop" ${state.hostOs === "macos-desktop" ? "selected" : ""}>Docker Desktop · macOS</option>
+          <option value="android-twrp" ${state.hostOs === "android-twrp" ? "selected" : ""}>Android chroot · TWRP recovery (Tier 1)</option>
+          <option value="android-magisk" ${state.hostOs === "android-magisk" ? "selected" : ""}>Android chroot · Magisk / KernelSU (Tier 2)</option>
+        </select>
+        <span class="pill info">${esc(state.deploymentProfile)}</span>
+      </div>
+      ${desktop ? `<div class="h-sub" style="margin-top:5px;">Live <code>mergerfs</code> / <code>rshared</code> is hidden on Docker Desktop so you never hit daemon errors.</div>` : ""}
+    </div>
+
+    ${
+      state.flow === "restore"
+        ? `<div class="box box-tight" style="margin-top:12px;">
+            <div class="between">
+              <strong style="font-size:12.5px;">Portable Backup: <code>${esc(state.backupFile)}</code></strong>
+              <span class="pill ${state.passphraseStatus === "ok" ? "green" : state.passphraseStatus === "wrong" ? "red" : "info"}">
+                ${state.passphraseStatus === "ok" ? "AEAD + SHA-256 OK" : state.passphraseStatus === "wrong" ? "Unlock failed" : "Locked (age)"}
+              </span>
+            </div>
+            <div class="row" style="margin-top:8px;">
+              <input class="field-input" style="max-width:220px;" type="password" placeholder="Enter passphrase (demo)" value="${esc(state.passphraseInput)}" data-action="pass-input" aria-label="Backup passphrase">
+              <button class="btn btn-sm btn-primary" data-action="verify-pass" data-val="ok">Verify OK</button>
+              <button class="btn btn-sm" data-action="verify-pass" data-val="wrong">Simulate wrong</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Restore Adaptation</th><th>Target mapping</th></tr></thead>
+                <tbody>
+                  ${getAdaptationDiff(state)
+                    .map(([k, v]) => `<tr><td>${esc(k)}</td><td><code>${esc(v)}</code></td></tr>`)
+                    .join("")}
+                </tbody>
+              </table>
+            </div>
+          </div>`
+        : ""
+    }
+  `;
+}
+
+function renderTemplateAndModules() {
+  const desktop = isDockerDesktop(state.hostOs);
+  const modList = [
+    ["media", "Jellyfin + Homarr (core)"],
+    ["arr", "Sonarr / Radarr / Prowlarr / qBit"],
+    ["subtitles", "Bazarr"],
+    ["remote-access", "Tailscale (private default)"],
+    ["cloud-storage", desktop ? "Cloud union (unavailable)" : "Cloud storage (optional)"],
+    ["guards", "Guards + Watchdog"],
+  ];
+  return `
+    <div>
+      <div class="h-sec">Modules</div>
+      <div class="row">
+        ${modList
+          .map(([key, label]) => {
+            const on = !!state.modules[key];
+            const dis = key === "media" || (key === "cloud-storage" && desktop);
+            return `<button class="mod-chip ${on ? "on" : ""} ${dis ? "disabled" : ""}" data-action="toggle-mod" data-val="${key}">
+              <span>${on ? "●" : "○"}</span>${esc(label)}
+            </button>`;
+          })
+          .join("")}
+      </div>
+    </div>
+
+    ${
+      state.flow === "fresh"
+        ? `<div class="grid-2" style="margin-top:12px;">
+            <div>
+              <div class="h-sec">Media-Language Pack</div>
+              <select class="field-input" data-action="lang-pack" aria-label="Media-Language Pack">
+                <option value="english-original" ${state.languagePack === "english-original" ? "selected" : ""}>english-original (default)</option>
+                <option value="original-latam-spanish" ${state.languagePack === "original-latam-spanish" ? "selected" : ""}>original-latam-spanish (first-class)</option>
+              </select>
+            </div>
+            <div>
+              <div class="h-sec">Opt-in policies (safe defaults off)</div>
+              <div class="row">
+                <button class="btn btn-sm ${state.upgradeAllowed ? "btn-active" : ""}" data-action="toggle-flag" data-val="upgradeAllowed">
+                  upgradeAllowed: ${state.upgradeAllowed ? "ON" : "OFF"}
+                </button>
+                <button class="btn btn-sm ${state.audioCompat ? "btn-active" : ""}" data-action="toggle-flag" data-val="audioCompat">
+                  audio-compat: ${state.audioCompat ? "ON" : "OFF"}
+                </button>
+              </div>
+            </div>
+          </div>`
+        : ""
+    }
+
+    <div style="margin-top:12px;">
+      <div class="h-sec">Dry-Run Plan (nothing changes until you click Apply)</div>
+      <pre>${buildDryRunPlan(state).map((line, i) => `${i + 1}. ${esc(line)}`).join("\n")}</pre>
+    </div>
+  `;
+}
+
+function renderCompletion() {
+  return `
+    <div class="alert green" style="margin-top:0;">
+      <div class="alert-title">${state.flow === "restore" ? "Restore complete — rollback snapshot saved" : "Setup complete — Starter Template applied"}</div>
+      <div>All enabled <strong>Services</strong> passed health checks on <code>${esc(state.deploymentProfile)}</code>. No secrets or personal data leave this host.</div>
+    </div>
+    <div class="grid-2" style="margin-top:12px;">
+      <div class="box box-tight">
+        <div class="h-sec">Open your media stack</div>
+        <div class="kv"><span>Homarr dashboard</span><code>http://192.0.2.10:7575</code></div>
+        <div class="kv"><span>Jellyfin</span><code>http://192.0.2.10:8096</code></div>
+        <div class="kv"><span>Remote access</span><code>https://media.example.invalid</code></div>
+      </div>
+      <div class="box box-tight">
+        <div class="h-sec">Recovery &amp; local security</div>
+        <div style="font-size:12px;color:var(--fg-muted);margin-bottom:8px;">
+          Store your <code>.ezarr</code> recovery phrase outside this host and cloud folder. There is no backdoor.
+        </div>
+        ${
+          state.wizardShutdown
+            ? `<span class="pill green">Setup Wizard stopped — port 48080 closed</span>`
+            : `<button class="btn btn-sm btn-primary" data-action="shutdown">Shut down Setup Wizard now</button>
+               <span style="font-size:11px;color:var(--fg-muted);margin-left:6px;">(auto-closes after 30 min idle)</span>`
+        }
+      </div>
+    </div>
+    <div class="row" style="margin-top:12px;">
+      <button class="btn btn-sm" data-action="reset">Run prototype again</button>
+    </div>
+  `;
+}
+
+function renderVariantA(pf) {
+  const stepNames = ["Preflight", "Profile & Flow", "Template & Plan", "Complete"];
+  let body = "";
+  if (state.step === 1) {
+    body = `
+      <h2 class="h-title">1. Host readiness check</h2>
+      <p class="h-sub">Plain-English checks before anything touches your computer or phone.</p>
+      <div style="margin-top:10px;">${renderPreflightRows(pf)}</div>
+      ${renderErrorBox()}
+      ${renderErrorSimulator()}
+      <div class="between" style="margin-top:14px;">
+        <span class="h-sub">One decision per screen</span>
+        <button class="btn btn-primary" data-action="step" data-val="2" ${pf.hasBlocker && state.simulatedError === "android-low-space" ? "disabled" : ""}>Continue to Profile &amp; Flow &#8594;</button>
+      </div>`;
+  } else if (state.step === 2) {
+    body = `
+      <h2 class="h-title">2. Choose flow &amp; Deployment Profile</h2>
+      <p class="h-sub">Start with best-practice defaults or migrate an encrypted <code>.ezarr</code> backup.</p>
+      <div style="margin-top:10px;">${renderFlowAndProfileControls()}</div>
+      ${renderErrorBox()}
+      <div class="between" style="margin-top:14px;">
+        <button class="btn" data-action="step" data-val="1">&#8592; Back</button>
+        <button class="btn btn-primary" data-action="step" data-val="3" ${state.flow === "restore" && state.passphraseStatus === "wrong" ? "disabled" : ""}>Review Plan &#8594;</button>
+      </div>`;
+  } else if (state.step === 3) {
+    body = `
+      <h2 class="h-title">3. Modules, Starter Template &amp; Dry-Run</h2>
+      <p class="h-sub">Inspect every change before applying.</p>
+      <div style="margin-top:10px;">${renderTemplateAndModules()}</div>
+      ${renderErrorBox()}
+      <div class="between" style="margin-top:14px;">
+        <button class="btn" data-action="step" data-val="2">&#8592; Back</button>
+        <button class="btn btn-primary" data-action="apply" ${pf.hasBlocker ? "disabled" : ""}>Apply plan (simulated)</button>
+      </div>`;
+  } else {
+    body = `<h2 class="h-title">4. All set</h2><div style="margin-top:10px;">${renderCompletion()}</div>`;
+  }
+
+  return `
+    <div class="stepper">
+      ${stepNames
+        .map((n, i) => {
+          const s = i + 1;
+          const cls = s === state.step ? "active" : s < state.step ? "done" : "";
+          return `<button class="step-btn ${cls}" data-action="step" data-val="${s}">
+            <span class="step-num">Step ${s}</span>${esc(n)}
+          </button>`;
+        })
+        .join("")}
+    </div>
+    <div class="box">${body}</div>`;
+}
+
+function renderVariantB(pf) {
+  const items = [
+    [1, "Preflight check"],
+    [2, "Profile & flow"],
+    [3, "Template & plan"],
+    [4, "Done & lock down"],
+  ];
+  let main = "";
+  if (state.step === 1) {
+    main = `<h2 class="h-title">Host readiness</h2><p class="h-sub">Traffic-light diagnostics updated live.</p><div style="margin-top:10px;">${renderPreflightRows(pf)}</div>${renderErrorBox()}<div class="row" style="margin-top:12px;justify-content:flex-end;"><button class="btn btn-primary" data-action="step" data-val="2">Next step &#8594;</button></div>`;
+  } else if (state.step === 2) {
+    main = `<h2 class="h-title">Profile &amp; flow</h2><div style="margin-top:10px;">${renderFlowAndProfileControls()}</div>${renderErrorBox()}<div class="between" style="margin-top:12px;"><button class="btn" data-action="step" data-val="1">&#8592; Back</button><button class="btn btn-primary" data-action="step" data-val="3">Next step &#8594;</button></div>`;
+  } else if (state.step === 3) {
+    main = `<h2 class="h-title">Modules &amp; Dry-Run Plan</h2><div style="margin-top:10px;">${renderTemplateAndModules()}</div>${renderErrorBox()}<div class="between" style="margin-top:12px;"><button class="btn" data-action="step" data-val="2">&#8592; Back</button><button class="btn btn-primary" data-action="apply" ${pf.hasBlocker ? "disabled" : ""}>Apply plan (simulated)</button></div>`;
+  } else {
+    main = `<h2 class="h-title">Completed</h2><div style="margin-top:10px;">${renderCompletion()}</div>`;
+  }
+
+  return `
+    <div class="split-b">
+      <aside class="box box-tight">
+        <div class="h-sec">Setup checklist</div>
+        ${items
+          .map(
+            ([s, label]) =>
+              `<button class="rail-item ${state.step === s ? "active" : ""}" data-action="step" data-val="${s}">
+                <span class="dot ${s < state.step || state.applyDone ? "green" : s === state.step ? "amber" : ""}" style="margin:0;${s > state.step && !state.applyDone ? "background:var(--line);" : ""}"></span>
+                <span>${esc(label)}</span>
+              </button>`
+          )
+          .join("")}
+        <div style="margin-top:12px;">
+          <div class="h-sec">Live state</div>
+          <div class="kv"><span>Profile</span><code>${esc(state.deploymentProfile)}</code></div>
+          <div class="kv"><span>Flow</span><code>${esc(state.flow)}</code></div>
+          <div class="kv"><span>Pack</span><code>${esc(state.languagePack === "english-original" ? "en-orig" : "orig+es-MX")}</code></div>
+          <div class="kv"><span>Bound</span><code>${esc(state.bindAddr)}</code></div>
+          <div class="kv"><span>CSRF</span><code>${esc(state.csrfToken)}</code></div>
+        </div>
+        ${renderErrorSimulator()}
+      </aside>
+      <section class="box">${main}</section>
+    </div>`;
+}
+
+function renderVariantC(pf) {
+  return `
+    <div class="box box-tight" style="margin-bottom:10px;">
+      <div class="between" style="margin-bottom:8px;">
+        <div class="h-sec" style="margin:0;">Preflight traffic light (single-screen view)</div>
+        <span class="pill ${pf.hasBlocker ? "red" : "green"}">${pf.hasBlocker ? "Action needed" : "Ready to apply"}</span>
+      </div>
+      <div class="grid-2">${renderPreflightRows(pf)}</div>
+      ${renderErrorBox()}
+    </div>
+    ${
+      state.applyDone
+        ? `<div class="box">${renderCompletion()}</div>`
+        : `<div class="box">
+            ${renderFlowAndProfileControls()}
+            <div style="border-top:1px solid var(--line);margin:14px 0;"></div>
+            ${renderTemplateAndModules()}
+            ${renderErrorSimulator()}
+            <div class="between" style="margin-top:14px;">
+              <span class="h-sub">All controls visible on one screen · bound to <code>${esc(state.bindAddr)}</code></span>
+              <button class="btn btn-primary" data-action="apply" ${pf.hasBlocker ? "disabled" : ""}>Apply plan (simulated)</button>
+            </div>
+          </div>`
+    }`;
+}
+
+function render() {
+  const pf = evaluatePreflight(state);
+  const vObj = VARIANTS.find((v) => v.id === state.variant) || VARIANTS[0];
+  variantLabelEl.textContent = vObj.id + " · " + vObj.name;
+
+  const header = `
+    <div class="proto-meta">
+      <div class="row">
+        <span class="proto-tag">THROW-AWAY PROTOTYPE · In-memory simulation</span>
+        <span style="font-weight:600;color:var(--fg);">ezarr-stack Setup Wizard</span>
+      </div>
+      <span class="sec-pill">🔒 ${esc(state.bindAddr)} · CSRF ${esc(state.csrfToken)}</span>
+    </div>`;
+
+  const body =
+    state.variant === "A"
+      ? renderVariantA(pf)
+      : state.variant === "B"
+      ? renderVariantB(pf)
+      : renderVariantC(pf);
+
+  app.innerHTML = header + body;
+}
+
+app.addEventListener("click", (e) => {
+  const btn = e.target.closest("[data-action]");
+  if (!btn || btn.disabled) return;
+  const act = btn.dataset.action;
+  const val = btn.dataset.val;
+  if (act === "step") dispatch({ type: "SET_STEP", value: Number(val) });
+  else if (act === "flow") dispatch({ type: "SET_FLOW", value: val });
+  else if (act === "toggle-mod") dispatch({ type: "TOGGLE_MODULE", key: val });
+  else if (act === "toggle-flag") dispatch({ type: "TOGGLE_FLAG", key: val });
+  else if (act === "sim-error") dispatch({ type: "SET_SIM_ERROR", value: val });
+  else if (act === "verify-pass") dispatch({ type: "VERIFY_PASSPHRASE", value: val });
+  else if (act === "apply") dispatch({ type: "APPLY" });
+  else if (act === "shutdown") dispatch({ type: "SHUTDOWN_WIZARD" });
+  else if (act === "reset") dispatch({ type: "RESET" });
+});
+
+app.addEventListener("change", (e) => {
+  const el = e.target;
+  if (el.dataset.action === "host-os") dispatch({ type: "SET_HOST_OS", value: el.value });
+  else if (el.dataset.action === "lang-pack") dispatch({ type: "SET_LANGUAGE_PACK", value: el.value });
+});
+
+app.addEventListener("input", (e) => {
+  if (e.target.dataset.action === "pass-input") {
+    state = wizardReducer(state, { type: "SET_PASSPHRASE", value: e.target.value });
+  }
+});
+
+document.getElementById("prev-variant").addEventListener("click", () => dispatch({ type: "CYCLE_VARIANT", delta: -1 }));
+document.getElementById("next-variant").addEventListener("click", () => dispatch({ type: "CYCLE_VARIANT", delta: 1 }));
+
+document.addEventListener("keydown", (e) => {
+  const tag = (document.activeElement && document.activeElement.tagName) || "";
+  if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || (document.activeElement && document.activeElement.isContentEditable)) {
+    return;
+  }
+  if (e.key === "ArrowLeft") dispatch({ type: "CYCLE_VARIANT", delta: -1 });
+  else if (e.key === "ArrowRight") dispatch({ type: "CYCLE_VARIANT", delta: 1 });
+});
+
+render();
+</script>
+</body>
+</html>
